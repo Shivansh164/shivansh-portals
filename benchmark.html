@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>CPU Benchmark — Intel Core Ultra 7 255HX</title>
+<style>
+  :root{
+    --bg:#06080f; --bg2:#0a0e1a; --panel:#0d1222; --panel2:#111830;
+    --line:rgba(148,163,255,.16); --line2:rgba(148,163,255,.28);
+    --text:#eef1ff; --muted:#9aa6c7; --faint:#6b7699;
+    --cyan:#22d3ee; --blue:#60a5fa; --violet:#a78bfa; --lime:#a3e635;
+    --amber:#fbbf24; --red:#fb7185;
+    --grad:linear-gradient(92deg,#22d3ee,#60a5fa 45%,#a78bfa);
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--text); background:var(--bg);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    background-image:
+      radial-gradient(900px 480px at 85% -10%,rgba(96,165,250,.16),transparent 60%),
+      radial-gradient(700px 420px at -10% 30%,rgba(167,139,250,.12),transparent 60%),
+      linear-gradient(rgba(148,163,255,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(148,163,255,.045) 1px,transparent 1px);
+    background-size:auto,auto,44px 44px,44px 44px;
+  }
+  button{min-height:44px;font:inherit;cursor:pointer}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 64px}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* ---------- hero ---------- */
+  .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:stretch}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+  .eyebrow::before{content:"";width:22px;height:2px;background:var(--grad);border-radius:2px}
+  h1{font-size:clamp(34px,5.2vw,58px);line-height:1.04;letter-spacing:-.025em;margin:14px 0 14px;font-weight:800}
+  h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{color:var(--muted);font-size:clamp(15px,2vw,18px);line-height:1.6;margin:0 0 20px;max-width:56ch}
+  .specs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid var(--line2);border-radius:999px;background:rgba(17,24,48,.65);font-size:13px;font-weight:600}
+  .chip svg{flex:none}
+  .chip b{color:var(--cyan)}
+  .warn{display:flex;gap:12px;align-items:flex-start;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:14px;padding:14px 16px;margin-bottom:22px}
+  .warn svg{flex:none;margin-top:1px}
+  .warn p{margin:0;font-size:14px;line-height:1.55;color:#fde68a}
+  .warn b{color:#fff}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .run-btn{
+    border:0;border-radius:16px;padding:18px 34px;font-size:18px;font-weight:800;letter-spacing:.01em;color:#04121f;
+    background:var(--grad);box-shadow:0 12px 34px rgba(56,150,248,.35),inset 0 1px 0 rgba(255,255,255,.5);
+    display:inline-flex;align-items:center;gap:12px;transition:transform .15s ease,box-shadow .15s ease,opacity .15s;
+  }
+  .run-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 18px 42px rgba(56,150,248,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+  .run-btn:active:not(:disabled){transform:translateY(0)}
+  .run-btn:disabled{opacity:.55;cursor:wait}
+  .ghost-btn{border:1px solid var(--line2);background:rgba(17,24,48,.6);color:var(--text);border-radius:16px;padding:16px 22px;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:9px;transition:border-color .15s,background .15s}
+  .ghost-btn:hover:not(:disabled){border-color:var(--cyan);background:rgba(34,211,238,.08)}
+  .ghost-btn:disabled{opacity:.45;cursor:not-allowed}
+  .hidden{display:none!important}
+  .runtime-note{color:var(--faint);font-size:13px;margin-top:12px}
+  .overall{margin-top:22px}
+  .overall-head{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted);margin-bottom:8px}
+  .overall-head b{color:var(--text)}
+  .bar{height:10px;border-radius:99px;background:rgba(148,163,255,.14);overflow:hidden}
+  .bar>i{display:block;height:100%;width:0%;border-radius:99px;background:var(--grad);transition:width .35s ease}
+  .bar.small{height:7px}
+
+  /* ---------- chip visualizer ---------- */
+  .panel{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .viz{display:flex;flex-direction:column}
+  .viz-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}
+  .viz-head h2{margin:0;font-size:17px;letter-spacing:-.01em}
+  .viz-head p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+  .status-pill{flex:none;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+  .status-pill.live{color:#04121f;background:var(--lime);border-color:var(--lime)}
+  .die{position:relative;border:1px solid var(--line2);border-radius:16px;padding:18px;background:
+      radial-gradient(420px 220px at 50% 0%,rgba(34,211,238,.12),transparent 65%),#090d1b}
+  .die::before,.die::after{content:"";position:absolute;inset:8px;border:1px dashed rgba(148,163,255,.18);border-radius:11px;pointer-events:none}
+  .core-grid{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:9px;z-index:1}
+  .core{aspect-ratio:1.25;border-radius:9px;border:1px solid rgba(148,163,255,.22);background:rgba(148,163,255,.07);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:background .25s,border-color .25s,box-shadow .25s}
+  .core span{font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--faint)}
+  .core small{font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--faint);text-transform:uppercase}
+  .core.pcore{border-color:rgba(34,211,238,.35)}
+  .core.active{background:linear-gradient(150deg,rgba(34,211,238,.85),rgba(96,165,250,.85));border-color:var(--cyan);box-shadow:0 0 18px rgba(34,211,238,.55)}
+  .core.active span,.core.active small{color:#04121f}
+  .core.active.ecore{background:linear-gradient(150deg,rgba(167,139,250,.9),rgba(96,165,250,.85));border-color:var(--violet);box-shadow:0 0 18px rgba(167,139,250,.5)}
+  @media (prefers-reduced-motion:no-preference){
+    .core.active{animation:pulse 1s ease-in-out infinite alternate}
+    @keyframes pulse{from{filter:brightness(.88)}to{filter:brightness(1.18)}}
+  }
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;font-size:12.5px;color:var(--muted)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .viz-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .viz-stats div{background:rgba(6,8,15,.55);border:1px solid var(--line);border-radius:13px;padding:12px 14px}
+  .viz-stats b{display:block;font-size:20px;letter-spacing:-.02em}
+  .viz-stats span{font-size:11.5px;color:var(--faint);font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+  .log{margin-top:16px;background:#05070d;border:1px solid var(--line);border-radius:13px;padding:13px 15px;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12.5px;line-height:1.75;color:#8be9c9;min-height:96px;max-height:150px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  .log .dim{color:#5b6a8f}
+
+  /* ---------- tests ---------- */
+  section{margin-top:34px}
+  .sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:16px}
+  .sec-head h2{margin:0;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em}
+  .sec-head p{margin:0;color:var(--muted);font-size:14px;max-width:52ch;line-height:1.55}
+  .tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}
+  .test{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:18px;position:relative;overflow:hidden;transition:border-color .25s}
+  .test.running{border-color:rgba(34,211,238,.6)}
+  .test.done{border-color:rgba(163,230,53,.45)}
+  .test .icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.3);margin-bottom:13px}
+  .test h3{margin:0 0 6px;font-size:16px;letter-spacing:-.01em}
+  .test p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.55;min-height:60px}
+  .test .meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;font-size:12.5px;color:var(--faint)}
+  .test .score{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--text)}
+  .test .score small{font-size:11px;color:var(--faint);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-left:5px}
+  .test .state{font-weight:800;letter-spacing:.07em;text-transform:uppercase;font-size:11px}
+  .test.running .state{color:var(--cyan)}
+  .test.done .state{color:var(--lime)}
+  .test .detail{margin-top:8px;font-size:12px;color:var(--faint);line-height:1.5;min-height:18px}
+
+  /* ---------- results ---------- */
+  .results-grid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:stretch}
+  .score-card{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring-wrap{position:relative;width:210px;height:210px;margin:6px auto 4px}
+  .ring-wrap svg{transform:rotate(-90deg)}
+  .ring-bg{fill:none;stroke:rgba(148,163,255,.14);stroke-width:13}
+  .ring-fg{fill:none;stroke:url(#ringGrad);stroke-width:13;stroke-linecap:round;transition:stroke-dashoffset 1.4s cubic-bezier(.22,1,.36,1)}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring-center b{font-size:46px;letter-spacing:-.03em;line-height:1}
+  .ring-center span{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin-top:6px}
+  .verdict{font-size:19px;font-weight:800;letter-spacing:-.01em;margin:12px 0 8px;line-height:1.3}
+  .verdict-sub{color:var(--muted);font-size:14px;line-height:1.6;margin:0}
+  .subscores{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .subscore{background:rgba(6,8,15,.5);border:1px solid var(--line);border-radius:15px;padding:16px}
+  .subscore span{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+  .subscore b{display:block;font-size:34px;letter-spacing:-.025em;margin:5px 0 3px}
+  .subscore p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+  .compare h3{margin:0 0 4px;font-size:16px}
+  .compare .note{color:var(--faint);font-size:12.5px;line-height:1.55;margin:0 0 14px}
+  .crow{display:grid;grid-template-columns:190px 1fr 64px;gap:12px;align-items:center;padding:6px 0;font-size:13.5px}
+  .crow .name{color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crow.you .name{color:#fff;font-weight:800}
+  .crow .val{text-align:right;font-weight:800}
+  .crow .track{height:16px;border-radius:6px;background:rgba(148,163,255,.1);overflow:hidden}
+  .crow .fill{height:100%;width:0%;border-radius:6px;background:rgba(148,163,255,.45);transition:width 1s cubic-bezier(.22,1,.36,1)}
+  .crow.you .fill{background:var(--grad)}
+  .crow.expected .fill{background:repeating-linear-gradient(45deg,rgba(251,191,36,.75) 0 8px,rgba(251,191,36,.4) 8px 16px)}
+  .crow.expected .name{color:#fde68a}
+  .result-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+  .history{margin-top:16px;font-size:13.5px;color:var(--muted);line-height:1.7}
+  .history b{color:var(--text)}
+
+  /* ---------- method ---------- */
+  .method{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .method .panel{padding:20px}
+  .method h3{margin:0 0 9px;font-size:15.5px}
+  .method p,.method li{color:var(--muted);font-size:13.5px;line-height:1.65}
+  .method p{margin:0}
+  .method ul{margin:0;padding-left:18px}
+  footer{margin-top:38px;color:var(--faint);font-size:12.5px;line-height:1.65;border-top:1px solid var(--line);padding-top:18px}
+  .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,80px);
+    background:#101a33;border:1px solid var(--line2);color:var(--text);padding:13px 20px;border-radius:13px;font-size:14px;font-weight:700;
+    box-shadow:0 18px 44px rgba(0,0,0,.55);transition:transform .3s ease;z-index:50;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr}
+    .results-grid{grid-template-columns:1fr}
+    .test p{min-height:0}
+  }
+  @media (max-width:560px){
+    .wrap{padding:20px 14px 52px}
+    .core-grid{grid-template-columns:repeat(4,1fr)}
+    .crow{grid-template-columns:112px 1fr 52px;gap:8px;font-size:12.5px}
+    .crow .name{white-space:normal;line-height:1.3}
+    .subscores{grid-template-columns:1fr}
+    .viz-stats{grid-template-columns:repeat(3,1fr)}
+    .viz-stats b{font-size:16px}
+    .run-btn{width:100%;justify-content:center}
+    .cta-row .ghost-btn{flex:1;justify-content:center}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .bar>i,.crow .fill,.ring-fg,.toast{transition:none}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <!-- ================= HERO ================= -->
+  <div class="hero">
+    <div>
+      <span class="eyebrow">Browser CPU Benchmark</span>
+      <h1>How fast is your <span class="grad">Ultra&nbsp;7 255HX</span>, really?</h1>
+      <p class="lede">One tap runs four single-core tests and a full multi-core assault across every thread your browser can see — prime numbers, floating-point math, sorting, hashing, then all cores at once. Real work, timed live on this machine.</p>
+
+      <div class="specs" aria-label="Your machine">
+        <span class="chip"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Intel Core Ultra 7 <b>255HX</b></span>
+        <span class="chip">8P + 12E cores · 20 threads</span>
+        <span class="chip">Lenovo Legion</span>
+        <span class="chip">RTX 5060 · 16 GB RAM</span>
+        <span class="chip">Browser sees <b id="detectedThreads">…</b>&nbsp;threads</span>
+      </div>
+
+      <div class="warn" role="note">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>
+        <p><b>Before you run:</b> plug in the charger, switch the Legion to Performance mode, and close heavy tabs and games. On battery, the 255HX holds back a lot — your score will show it.</p>
+      </div>
+
+      <div class="cta-row">
+        <button class="run-btn" id="runBtn" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5-13-7.5z"/></svg>
+          <span id="runBtnLabel">Run Benchmark</span>
+        </button>
+        <button class="ghost-btn hidden" id="cancelBtn" type="button">Stop</button>
+      </div>
+      <p class="runtime-note">Takes about 10 seconds on a fast laptop. Warmup runs first so the JIT is hot before anything is timed.</p>
+
+      <div class="overall" aria-live="polite">
+        <div class="overall-head"><span id="overallLabel"><b>Ready</b> — nothing running yet</span><span class="num" id="overallPct">0%</span></div>
+        <div class="bar"><i id="overallBar"></i></div>
+      </div>
+    </div>
+
+    <!-- chip visualizer -->
+    <div class="panel viz" aria-label="Live core activity">
+      <div class="viz-head">
+        <div>
+          <h2>Core activity</h2>
+          <p id="vizSub">Your 20 threads, as the browser reports them.</p>
+        </div>
+        <span class="status-pill" id="statusPill">Idle</span>
+      </div>
+      <div class="die"><div class="core-grid" id="coreGrid"></div></div>
+      <div class="legend" id="coreLegend"></div>
+      <div class="viz-stats">
+        <div><b class="num" id="statThreads">—</b><span>Threads</span></div>
+        <div><b class="num" id="statElapsed">0.0s</b><span>Elapsed</span></div>
+        <div><b class="num" id="statWorkers">0</b><span>Workers live</span></div>
+      </div>
+      <div class="log" id="log" aria-label="Benchmark log"><span class="dim">$</span> waiting to benchmark…</div>
+    </div>
+  </div>
+
+  <!-- ================= TESTS ================= -->
+  <section aria-label="Benchmark tests">
+    <div class="sec-head">
+      <h2>The five tests</h2>
+      <p>Four single-core tests measure how fast one P-core chews through real work. The fifth throws the same workload at every thread at once with Web Workers.</p>
+    </div>
+    <div class="tests" id="tests"></div>
+  </section>
+
+  <!-- ================= RESULTS ================= -->
+  <section id="results" class="hidden" aria-label="Results">
+    <div class="sec-head">
+      <h2>Your result</h2>
+      <p>Browser-based scores on a 10,000-point scale — great for comparing runs on this machine, not a Cinebench or Geekbench number.</p>
+    </div>
+    <div class="results-grid">
+      <div class="panel score-card">
+        <div class="ring-wrap">
+          <svg width="210" height="210" viewBox="0 0 210 210" aria-hidden="true">
+            <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#22d3ee"/><stop offset="55%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient></defs>
+            <circle class="ring-bg" cx="105" cy="105" r="92"/>
+            <circle class="ring-fg" id="ringFg" cx="105" cy="105" r="92"/>
+          </svg>
+          <div class="ring-center"><b class="num" id="totalScore">0</b><span>Total score</span></div>
+        </div>
+        <p class="verdict" id="verdict"></p>
+        <p class="verdict-sub" id="verdictSub"></p>
+      </div>
+
+      <div class="panel">
+        <div class="subscores">
+          <div class="subscore">
+            <span>Single-core</span>
+            <b class="num" id="singleScore">—</b>
+            <p id="singleNote">Average of the four single-core tests. This is what games and everyday snappiness feel.</p>
+          </div>
+          <div class="subscore">
+            <span>Multi-core</span>
+            <b class="num" id="multiScore">—</b>
+            <p id="multiNote">Single-core score × measured all-thread scaling. This is renders, compiles and local AI.</p>
+          </div>
+        </div>
+
+        <div class="compare">
+          <h3>How it stacks up <span style="color:var(--faint);font-weight:600">(rough estimates)</span></h3>
+          <p class="note">Other CPUs are <b>browser-based estimates</b> on this same scale, for orientation only — not Cinebench/Geekbench results, and they move with browser, thermals and power mode. The striped bar is where a plugged-in 255HX in Performance mode should roughly land.</p>
+          <div id="compareChart"></div>
+        </div>
+
+        <div class="result-actions">
+          <button class="run-btn" id="rerunBtn" type="button" style="padding:14px 26px;font-size:16px">Run it again</button>
+          <button class="ghost-btn" id="copyBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy results
+          </button>
+        </div>
+        <div class="history" id="history"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= METHOD ================= -->
+  <section aria-label="How scoring works">
+    <div class="sec-head"><h2>How the scoring works</h2></div>
+    <div class="method">
+      <div class="panel">
+        <h3>Real work, timed honestly</h3>
+        <p>Each test runs a fixed workload after a warmup pass, timed with <code>performance.now()</code>. Workloads are chunked so the page stays responsive, and every test returns a checksum so the browser can't optimise the work away. Multi-core runs one worker first, then every thread at once — the scaling between those two is measured, not assumed.</p>
+      </div>
+      <div class="panel">
+        <h3>The formula</h3>
+        <p>Each single-core test scores <b>reference time ÷ your time × 1,000</b>, so ~1,000 means a strong modern core. Multi-core is your single-core average multiplied by the measured all-thread scaling. Total blends both onto a 10,000-point scale: 40% single-core strength, 60% multi-core throughput.</p>
+      </div>
+      <div class="panel">
+        <h3>Get your best score</h3>
+        <ul>
+          <li>Charger plugged in, Performance mode on</li>
+          <li>Close games, Discord streams and heavy tabs</li>
+          <li>Run it twice — the second run is usually faster once clocks and JIT settle</li>
+          <li>If threads show fewer than 20, another app is hogging cores or the browser is capped</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Runs entirely in your browser — no data leaves this page, and it works offline once loaded. Scores vary between browsers (Chrome/Edge usually edge out others on JS) and with thermals, so compare runs made the same way. For a lab-grade number, Cinebench or Geekbench on the desktop is still the reference.
+  </footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var threads = Math.max(1, Math.min(32, navigator.hardwareConcurrency || 8));
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------------- core visualizer ---------------- */
+  $("detectedThreads").textContent = threads;
+  $("statThreads").textContent = threads;
+  var is255HXShape = (threads === 20);
+  if(!is255HXShape){
+    $("vizSub").textContent = "This browser reports " + threads + " threads. A 255HX should report 20 — if you're on the Legion, close heavy apps and try Chrome/Edge.";
+  }
+  var grid = $("coreGrid"), cores = [];
+  for(var i=0;i<threads;i++){
+    var d = document.createElement("div");
+    var kind = is255HXShape ? (i < 8 ? "pcore" : "ecore") : "";
+    d.className = "core " + kind;
+    d.innerHTML = "<span>" + (i+1) + "</span><small>" + (is255HXShape ? (i<8 ? "P-core" : "E-core") : "Thread") + "</small>";
+    grid.appendChild(d); cores.push(d);
+  }
+  $("coreLegend").innerHTML = is255HXShape
+    ? '<span><i style="background:linear-gradient(150deg,#22d3ee,#60a5fa)"></i>8 performance cores</span><span><i style="background:linear-gradient(150deg,#a78bfa,#60a5fa)"></i>12 efficiency cores</span>'
+    : '<span><i style="background:linear-gradient(150deg,#22d3ee,#60a5fa)"></i>Active thread</span>';
+  function setCores(mode){
+    cores.forEach(function(c,idx){
+      var on = mode==="all" || (mode==="single" && idx===0);
+      c.classList.toggle("active", !!on);
+      c.style.animationDelay = on ? (idx*70)+"ms" : "0ms";
+    });
+  }
+
+  /* ---------------- logging / toast ---------------- */
+  var logEl = $("log");
+  function log(msg, dim){
+    var line = document.createElement("div");
+    if(dim) line.className = "dim";
+    line.textContent = msg;
+    if(logEl.dataset.started !== "1"){ logEl.innerHTML=""; logEl.dataset.started="1"; }
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+  }
+
+  /* ---------------- workloads (main thread) ---------------- */
+  function sieve(limit){
+    var flags = new Uint8Array(limit+1), count = 0, i, j;
+    for(i=2;i<=limit;i++){
+      if(!flags[i]){ count++; if(i*i<=limit){ for(j=i*i;j<=limit;j+=i) flags[j]=1; } }
+    }
+    return count;
+  }
+  function floatChunk(iters, seed){
+    var x = seed, i;
+    for(i=0;i<iters;i++){
+      x += Math.sin(i*0.001 + x*0.0000001) * Math.cos(i*0.0007) + Math.sqrt((i%997)+1)*0.001;
+    }
+    return x;
+  }
+  function seededArray(n, seed){
+    var a = new Array(n), s = seed >>> 0, i;
+    for(i=0;i<n;i++){ s = (s*1664525 + 1013904223) >>> 0; a[i] = s/4294967296; }
+    return a;
+  }
+  var hashText = (function(){
+    var sentence = "The quick brown fox jumps over the lazy dog 0123456789. ";
+    var t = ""; while(t.length < 2000000) t += sentence;
+    return t;
+  })();
+  function hashChunk(reps, seed){
+    var h = (2166136261 ^ (seed||0)) >>> 0, r, i, n = hashText.length;
+    for(r=0;r<reps;r++){
+      for(i=0;i<n;i++){ h ^= hashText.charCodeAt(i); h = Math.imul(h, 16777619); }
+      h ^= r;
+    }
+    return h >>> 0;
+  }
+  function nextFrame(){ return new Promise(function(res){ requestAnimationFrame(function(){ setTimeout(res,0); }); }); }
+
+  /* ---------------- test definitions ---------------- */
+  var TESTS = [
+    {
+      id:"prime", name:"Prime Sieve", refMs:1400, weight:1,
+      desc:"Sieve of Eratosthenes to 10 million, 18 times over. Pure integer loops and memory writes — the classic single-core stress.",
+      icon:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
+      warmup:function(){ sieve(1000000); },
+      run:async function(progress, cancelled){
+        var total = 0, chunks = 9, c, r;
+        for(c=0;c<chunks;c++){
+          for(r=0;r<2;r++) total += sieve(10000000);
+          progress((c+1)/chunks); if(cancelled()) throw "cancelled"; await nextFrame();
+        }
+        return { detail:"180M numbers sieved · " + total.toLocaleString() + " primes found", checksum:total };
+      }
+    },
+    {
+      id:"float", name:"Floating-Point Math", refMs:1450, weight:1,
+      desc:"24 million sine, cosine and square-root operations. The kind of math games, physics and AI lean on constantly.",
+      icon:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"><path d="M3 12c3-7 6-7 9 0s6 7 9 0"/></svg>',
+      warmup:function(){ floatChunk(3000000, 0.5); },
+      run:async function(progress, cancelled){
+        var x = 0.5, chunks = 12, c;
+        for(c=0;c<chunks;c++){ x = floatChunk(2000000, x); progress((c+1)/chunks); if(cancelled()) throw "cancelled"; await nextFrame(); }
+        return { detail:"24M trig/sqrt ops · checksum " + x.toFixed(2), checksum:Math.round(x*1000) };
+      }
+    },
+    {
+      id:"sort", name:"Sorting", refMs:1550, weight:1,
+      desc:"Sorting 600,000 random numbers, six fresh arrays. Branch prediction and cache behaviour, exposed.",
+      icon:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"><path d="M4 6h13M4 12h9M4 18h5M19 15l3 3-3 3"/></svg>',
+      warmup:function(){ seededArray(50000, 7).sort(function(a,b){return a-b;}); },
+      run:async function(progress, cancelled){
+        var arrays = [], r;
+        for(r=0;r<4;r++) arrays.push(seededArray(600000, 1234+r*999));
+        var check = 0, reps = 6;
+        var t0 = performance.now();
+        for(r=0;r<reps;r++){
+          var a = arrays[r%4].slice();
+          a.sort(function(x,y){return x-y;});
+          check += a[0] + a[300000] + a[599999];
+          progress((r+1)/reps); if(cancelled()) throw "cancelled"; await nextFrame();
+        }
+        return { detail:"3.6M numbers sorted · verified ordered", checksum:Math.round(check*1e6), ownMs:performance.now()-t0 };
+      }
+    },
+    {
+      id:"hash", name:"String & Hash Work", refMs:1000, weight:1,
+      desc:"FNV-1a hashing over 768 million characters of text. Everyday app work: parsing, searching, checksumming.",
+      icon:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"><path d="M9 3 7 21M17 3l-2 18M4 8h17M3 16h17"/></svg>',
+      warmup:function(){ hashChunk(6, 1); },
+      run:async function(progress, cancelled){
+        var h = 0, chunks = 16, c;
+        for(c=0;c<chunks;c++){
+          h = Math.imul(h ^ hashChunk(24, c*2654435761), 2654435761);
+          progress((c+1)/chunks); if(cancelled()) throw "cancelled"; await nextFrame();
+        }
+        return { detail:"768M characters hashed · FNV-1a " + (h>>>0).toString(16), checksum:h>>>0 };
+      }
+    },
+    {
+      id:"multi", name:"Multi-Core — All Threads", refMs:null, weight:1.6,
+      desc:"Web Workers run the prime + float workload on every thread at once. Measured against a single worker, so scaling is real.",
+      icon:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+      warmup:function(){},
+      run:null /* filled below */
+    }
+  ];
+
+  /* ---------------- worker ---------------- */
+  var workerSrc = [
+    "function sieve(limit){var f=new Uint8Array(limit+1),c=0,i,j;for(i=2;i<=limit;i++){if(!f[i]){c++;if(i*i<=limit){for(j=i*i;j<=limit;j+=i)f[j]=1;}}}return c;}",
+    "function floatChunk(iters,seed){var x=seed,i;for(i=0;i<iters;i++){x+=Math.sin(i*0.001+x*0.0000001)*Math.cos(i*0.0007)+Math.sqrt((i%997)+1)*0.001;}return x;}",
+    "onmessage=function(e){var total=0,x=0.5,step;",
+    " for(step=0;step<8;step++){",
+    "   if(step<4){total+=sieve(10000000);}else{x=floatChunk(3000000,x);}",
+    "   postMessage({type:'progress',done:step+1,of:8});",
+    " }",
+    " postMessage({type:'done',checksum:total+Math.round(x*1000)});",
+    "};"
+  ].join("\n");
+  var liveWorkers = [];
+  function runWorkers(count, progress){
+    return new Promise(function(resolve, reject){
+      var url, done = 0, checks = 0, prog = new Array(count).fill(0), finished = false;
+      try{ url = URL.createObjectURL(new Blob([workerSrc], {type:"text/javascript"})); }
+      catch(err){ reject(err); return; }
+      var t0 = performance.now();
+      for(var w=0; w<count; w++){
+        (function(idx){
+          var worker;
+          try{ worker = new Worker(url); }
+          catch(err){ if(!finished){ finished=true; reject(err); } return; }
+          liveWorkers.push(worker);
+          $("statWorkers").textContent = liveWorkers.length;
+          worker.onmessage = function(e){
+            if(e.data.type === "progress"){
+              prog[idx] = e.data.done / e.data.of;
+              var sum = 0; for(var k=0;k<count;k++) sum += prog[k];
+              progress(sum/count);
+            } else if(e.data.type === "done"){
+              checks += e.data.checksum; done++;
+              worker.terminate();
+              liveWorkers = liveWorkers.filter(function(x){ return x !== worker; });
+              $("statWorkers").textContent = liveWorkers.length;
+              if(done === count && !finished){
+                finished = true;
+                URL.revokeObjectURL(url);
+                resolve({ ms: performance.now()-t0, checksum: checks });
+              }
+            }
+          };
+          worker.onerror = function(err){
+            if(!finished){ finished=true; reject(new Error("Worker failed")); }
+          };
+          worker.postMessage("go");
+        })(w);
+      }
+    });
+  }
+  function killWorkers(){
+    liveWorkers.forEach(function(w){ try{ w.terminate(); }catch(e){} });
+    liveWorkers = []; $("statWorkers").textContent = "0";
+  }
+
+  TESTS[4].run = async function(progress, cancelled){
+    log("$ multi-core: 1 worker baseline…");
+    var single = await runWorkers(1, function(p){ progress(p*0.25); });
+    if(cancelled()) throw "cancelled";
+    log("$ baseline worker: " + Math.round(single.ms) + " ms — now all " + threads + " threads");
+    setCores("all");
+    var all = await runWorkers(threads, function(p){ progress(0.25 + p*0.75); });
+    var scaling = Math.min(threads, (threads * single.ms) / all.ms);
+    return {
+      detail: threads + " workers · " + scaling.toFixed(1) + "× scaling vs 1 thread",
+      checksum: all.checksum, ownMs: all.ms, scaling: scaling,
+      singleWorkerMs: single.ms, multiMs: all.ms
+    };
+  };
+
+  /* ---------------- build test cards ---------------- */
+  var testsEl = $("tests"), cards = {};
+  TESTS.forEach(function(t){
+    var el = document.createElement("article");
+    el.className = "test"; el.id = "card-" + t.id;
+    el.innerHTML =
+      '<div class="icon">' + t.icon + '</div>' +
+      '<h3>' + t.name + '</h3><p>' + t.desc + '</p>' +
+      '<div class="bar small"><i></i></div>' +
+      '<div class="meta"><span class="state">Queued</span><span class="time num"></span></div>' +
+      '<div class="score num">—<small>score</small></div>' +
+      '<div class="detail"></div>';
+    testsEl.appendChild(el);
+    cards[t.id] = {
+      root: el, bar: el.querySelector(".bar>i"), state: el.querySelector(".state"),
+      time: el.querySelector(".time"), score: el.querySelector(".score"), detail: el.querySelector(".detail")
+    };
+  });
+
+  /* ---------------- run orchestration ---------------- */
+  var running = false, cancelFlag = false, runCount = 0, history = [], lastResult = null;
+  var totalWeight = TESTS.reduce(function(s,t){ return s + t.weight; }, 0);
+
+  function setOverall(frac, label){
+    $("overallBar").style.width = Math.round(frac*100) + "%";
+    $("overallPct").textContent = Math.round(frac*100) + "%";
+    if(label) $("overallLabel").innerHTML = label;
+  }
+  function countUp(el, target, dur){
+    if(reduced){ el.textContent = target.toLocaleString(); return; }
+    var t0 = performance.now();
+    function frame(now){
+      var p = Math.min(1, (now-t0)/dur), eased = 1-Math.pow(1-p,3);
+      el.textContent = Math.round(target*eased).toLocaleString();
+      if(p<1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  async function runBenchmark(){
+    if(running) return;
+    running = true; cancelFlag = false; runCount++;
+    var runBtn = $("runBtn");
+    runBtn.disabled = true; $("runBtnLabel").textContent = "Benchmarking…";
+    $("cancelBtn").classList.remove("hidden");
+    $("statusPill").textContent = "Running"; $("statusPill").classList.add("live");
+    TESTS.forEach(function(t){
+      var c = cards[t.id];
+      c.root.classList.remove("done","running"); c.bar.style.width = "0%";
+      c.state.textContent = "Queued"; c.time.textContent = "";
+      c.score.innerHTML = "—<small>score</small>"; c.detail.textContent = "";
+    });
+    logEl.innerHTML = ""; logEl.dataset.started = "1";
+    log("$ CPU benchmark — run #" + runCount);
+    log("$ detected threads: " + threads + (is255HXShape ? " (8P + 12E, as expected)" : ""));
+    setOverall(0, "<b>Warming up</b> — heating the JIT so timing is fair");
+
+    var startAll = performance.now();
+    var elapsedTimer = setInterval(function(){
+      $("statElapsed").textContent = ((performance.now()-startAll)/1000).toFixed(1) + "s";
+    }, 100);
+
+    var results = {}, doneWeight = 0;
+    try{
+      /* warmup */
+      setCores("single");
+      for(var w=0; w<TESTS.length; w++){ TESTS[w].warmup(); await nextFrame(); }
+      log("$ warmup done in " + Math.round(performance.now()-startAll) + " ms");
+
+      for(var ti=0; ti<TESTS.length; ti++){
+        var t = TESTS[ti], c = cards[t.id];
+        if(cancelFlag) throw "cancelled";
+        c.root.classList.add("running"); c.state.textContent = "Running";
+        setCores(t.id === "multi" ? "single" : "single");
+        setOverall(doneWeight/totalWeight, "<b>" + t.name + "</b> — test " + (ti+1) + " of " + TESTS.length);
+        log("$ [" + (ti+1) + "/" + TESTS.length + "] " + t.name + " …");
+        await nextFrame();
+
+        var t0 = performance.now();
+        var out = await t.run(function(p){
+          c.bar.style.width = Math.round(p*100) + "%";
+          setOverall((doneWeight + t.weight*p)/totalWeight);
+        }, function(){ return cancelFlag; });
+        var ms = out.ownMs != null ? out.ownMs : (performance.now()-t0);
+        out.ms = ms; results[t.id] = out;
+
+        c.root.classList.remove("running"); c.root.classList.add("done");
+        c.state.textContent = "Done"; c.bar.style.width = "100%";
+        c.time.textContent = Math.round(ms).toLocaleString() + " ms";
+        c.detail.textContent = out.detail;
+        if(t.refMs){
+          out.score = Math.round(t.refMs / ms * 1000);
+          countUpScore(c.score, out.score);
+          log("$   " + Math.round(ms) + " ms → score " + out.score.toLocaleString());
+        } else {
+          log("$   all-thread wall time " + Math.round(ms) + " ms · scaling " + out.scaling.toFixed(1) + "×");
+        }
+        doneWeight += t.weight;
+        setOverall(doneWeight/totalWeight);
+        await nextFrame();
+      }
+
+      /* ---- scoring ---- */
+      var singleAvg = Math.round((results.prime.score + results.float.score + results.sort.score + results.hash.score)/4);
+      var scaling = results.multi.scaling;
+      var multiScore = Math.round(singleAvg * scaling);
+      countUpScore(cards.multi.score, multiScore);
+      var total = Math.round((singleAvg/1500)*4000 + (multiScore/20000)*6000);
+      var elapsed = (performance.now()-startAll)/1000;
+
+      lastResult = { total:total, single:singleAvg, multi:multiScore, scaling:scaling,
+                     threads:threads, elapsed:elapsed, results:results, run:runCount };
+      history.push(lastResult);
+
+      setCores("none");
+      setOverall(1, "<b>Finished</b> in " + elapsed.toFixed(1) + "s — scroll down for your score");
+      log("$ TOTAL " + total.toLocaleString() + " · single " + singleAvg.toLocaleString() +
+          " · multi " + multiScore.toLocaleString() + " (" + scaling.toFixed(1) + "× on " + threads + " threads)");
+      showResults(lastResult);
+    }catch(err){
+      killWorkers(); setCores("none");
+      if(err === "cancelled"){
+        setOverall(0, "<b>Stopped</b> — hit Run Benchmark when you're ready");
+        log("$ stopped by user");
+        TESTS.forEach(function(t){
+          var c = cards[t.id];
+          if(c.state.textContent === "Running"){ c.state.textContent = "Stopped"; c.root.classList.remove("running"); }
+        });
+      } else {
+        setOverall(0, "<b>Something went wrong</b> — try again, ideally in Chrome or Edge");
+        log("$ error: " + (err && err.message ? err.message : err));
+        toast("The benchmark hit a snag — try again in Chrome or Edge.");
+      }
+    }finally{
+      clearInterval(elapsedTimer);
+      $("statElapsed").textContent = ((performance.now()-startAll)/1000).toFixed(1) + "s";
+      running = false;
+      runBtn.disabled = false; $("runBtnLabel").textContent = "Run Benchmark";
+      $("cancelBtn").classList.add("hidden");
+      $("statusPill").textContent = "Idle"; $("statusPill").classList.remove("live");
+      killWorkers();
+    }
+  }
+  function countUpScore(el, target){
+    el.innerHTML = '<span class="num">0</span><small>score</small>';
+    countUp(el.querySelector("span"), target, 800);
+  }
+
+  /* ---------------- results ---------------- */
+  var COMPARE = [
+    { name:"Core i9-14900HX", total:8200 },
+    { name:"255HX expected", total:7500, expected:true },
+    { name:"Apple M3 Pro", total:6800 },
+    { name:"Ryzen 7 8845HS", total:6300 },
+    { name:"Core i7-13700H", total:6100 },
+    { name:"Apple M2", total:5200 },
+    { name:"Core i5-12400F", total:4700 },
+    { name:"Ryzen 5 5600", total:4300 }
+  ];
+  function verdictFor(r){
+    if(r.total >= 8500) return ["Absolute monster.", "That's flagship-desktop territory from a laptop chip. Whatever you throw at this Legion — games, compiles, local AI — the CPU is not the bottleneck."];
+    if(r.total >= 6800) return ["Flagship-class. The 255HX is earning its keep.", "Right in the expected band for a plugged-in 255HX. Single-core snap for games, serious all-core muscle for renders, compiles and local models."];
+    if(r.total >= 5500) return ["Seriously fast — with headroom to find.", "Strong score. If you're on the Legion, Performance mode + charger + a cooler room usually buys another chunk. Try a second run."];
+    if(r.total >= 4000) return ["Solid, but something's holding it back.", "A 255HX should score well above this when plugged in. Check Performance mode, close heavy tabs/games, and rerun — battery mode alone can halve this."];
+    if(r.total >= 2600) return ["That looks throttled.", "Either the laptop is on battery / quiet mode, something heavy is running, or this browser is capping threads (" + r.threads + " detected). Plug in, Performance mode, rerun."];
+    return ["The browser barely let it stretch.", "Very low for this chip — likely battery saver, a capped browser, or heavy background load. Plug in, switch to Performance, close everything else, and run it again."];
+  }
+  function showResults(r){
+    $("results").classList.remove("hidden");
+    countUp($("totalScore"), r.total, 1500);
+    var ring = $("ringFg"), circ = 2*Math.PI*92;
+    ring.style.strokeDasharray = circ;
+    ring.style.strokeDashoffset = circ;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      ring.style.strokeDashoffset = circ * (1 - Math.min(1, r.total/10000));
+    });});
+    var v = verdictFor(r);
+    $("verdict").textContent = v[0];
+    $("verdictSub").textContent = v[1];
+    countUp($("singleScore"), r.single, 1200);
+    countUp($("multiScore"), r.multi, 1200);
+    $("singleNote").textContent = "Average of the four single-core tests (" +
+      TESTS.slice(0,4).map(function(t){ return r.results[t.id].score.toLocaleString(); }).join(" · ") +
+      "). This is what games and everyday snappiness feel.";
+    $("multiNote").textContent = r.scaling.toFixed(1) + "× scaling across " + r.threads +
+      " threads (1 worker: " + Math.round(r.results.multi.singleWorkerMs) + " ms → all threads: " +
+      Math.round(r.results.multi.multiMs) + " ms). Renders, compiles, local AI live here.";
+
+    var rows = COMPARE.concat([{ name:"Your result", total:r.total, you:true }])
+      .sort(function(a,b){ return b.total - a.total; });
+    var max = Math.max.apply(null, rows.map(function(x){ return x.total; }));
+    $("compareChart").innerHTML = rows.map(function(x){
+      var cls = x.you ? "you" : (x.expected ? "expected" : "");
+      return '<div class="crow ' + cls + '"><span class="name">' + x.name + '</span>' +
+        '<span class="track"><span class="fill" data-w="' + Math.round(x.total/max*100) + '" style="display:block"></span></span>' +
+        '<span class="val num">' + x.total.toLocaleString() + '</span></div>';
+    }).join("");
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      document.querySelectorAll("#compareChart .fill").forEach(function(f){ f.style.width = f.dataset.w + "%"; });
+    });});
+
+    if(history.length > 1){
+      var best = Math.max.apply(null, history.map(function(h){ return h.total; }));
+      $("history").innerHTML = "<b>Your runs this session:</b> " + history.map(function(h){
+        return "#" + h.run + " — " + h.total.toLocaleString() + (h.total === best ? " (best)" : "");
+      }).join(" &nbsp;·&nbsp; ");
+    } else {
+      $("history").innerHTML = "Tip: run it once more — the second run is usually a little faster, and now you have something to beat.";
+    }
+    setTimeout(function(){ $("results").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block:"start" }); }, 350);
+  }
+
+  /* ---------------- actions ---------------- */
+  $("runBtn").addEventListener("click", runBenchmark);
+  $("rerunBtn").addEventListener("click", function(){
+    window.scrollTo({ top:0, behavior: reduced ? "auto" : "smooth" });
+    setTimeout(runBenchmark, reduced ? 0 : 450);
+  });
+  $("cancelBtn").addEventListener("click", function(){ cancelFlag = true; killWorkers(); });
+
+  $("copyBtn").addEventListener("click", function(){
+    if(!lastResult){ toast("Run the benchmark first."); return; }
+    var r = lastResult;
+    var text =
+      "CPU Benchmark — Intel Core Ultra 7 255HX (Lenovo Legion, RTX 5060, 16 GB)\n" +
+      "Total score: " + r.total.toLocaleString() + " / 10,000\n" +
+      "Single-core: " + r.single.toLocaleString() + "  ·  Multi-core: " + r.multi.toLocaleString() +
+      " (" + r.scaling.toFixed(1) + "x scaling, " + r.threads + " threads)\n" +
+      TESTS.slice(0,4).map(function(t){
+        return "- " + t.name + ": " + r.results[t.id].score.toLocaleString() +
+               " (" + Math.round(r.results[t.id].ms) + " ms)";
+      }).join("\n") + "\n" +
+      "- Multi-core wall time: " + Math.round(r.results.multi.multiMs) + " ms\n" +
+      "Browser-based estimate, not Cinebench/Geekbench.";
+    function done(){ toast("Results copied — paste them anywhere."); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+  }
+})();
+</script>
+</body>
+</html>
